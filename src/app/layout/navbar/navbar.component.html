@@ -1,0 +1,53 @@
+<header class="cv-navbar">
+  <div class="cv-nav-container">
+    
+    <!-- Logo -->
+    <a routerLink="/" class="cv-logo">
+      Cine<span>Vault</span>
+    </a>
+
+    <!-- Desktop Nav -->
+    <nav class="cv-nav-links">
+      <a routerLink="/movie" routerLinkActive="cv-active" class="cv-nav-link">Movies</a>
+      <a routerLink="/tv" routerLinkActive="cv-active" class="cv-nav-link">TV Series</a>
+      <a routerLink="/anime" routerLinkActive="cv-active" class="cv-nav-link">Anime</a>
+    </nav>
+
+    <!-- Actions -->
+    <div class="cv-nav-actions">
+      
+      <!-- Search Input -->
+      <div class="cv-search-wrap" [class.cv-search--expanded]="isSearchExpanded()">
+        <input 
+          type="text" 
+          class="cv-search-input" 
+          placeholder="Search..."
+          (input)="onSearch($event)"
+          (blur)="isSearchExpanded.set(false)"
+          #searchInput
+        />
+        <button class="cv-icon-btn" (click)="toggleSearch(); searchInput.focus()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        </button>
+      </div>
+
+      <app-theme-toggle />
+
+      <!-- Hamburger -->
+      <button class="cv-hamburger" (click)="toggleMobileMenu()" aria-label="Toggle menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Mobile Menu -->
+  <div class="cv-mobile-menu" [class.cv-mobile-menu--open]="isMobileMenuOpen()">
+    <nav class="cv-mobile-nav">
+      <a routerLink="/movie" (click)="toggleMobileMenu()" routerLinkActive="cv-active">Movies</a>
+      <a routerLink="/tv" (click)="toggleMobileMenu()" routerLinkActive="cv-active">TV Series</a>
+      <a routerLink="/anime" (click)="toggleMobileMenu()" routerLinkActive="cv-active">Anime</a>
+      <a routerLink="/search" (click)="toggleMobileMenu()" routerLinkActive="cv-active">Search</a>
+    </nav>
+  </div>
+</header>

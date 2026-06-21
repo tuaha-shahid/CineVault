@@ -1,0 +1,68 @@
+<div class="cv-hero" *ngIf="currentItem() as item">
+  
+  <!-- Parallax Backdrop Layer -->
+  <div class="cv-hero-bg-container">
+    <img 
+      [src]="item.backdropUrl | cvImage:'backdrop':'original'" 
+      class="cv-hero-bg"
+      cvParallax
+      [cvParallaxStrength]="0.2"
+    />
+    <div class="cv-hero-scrim"></div>
+  </div>
+
+  <!-- Content Block -->
+  <div class="cv-hero-content">
+    <div #textBlock class="cv-hero-text">
+      <div class="cv-hero-cat-tag" cvFadeIn [cvFadeInDelay]="0.2">
+        {{ item.category === 'tv' ? 'TV Series' : item.category | titlecase }}
+      </div>
+      
+      <h1 class="cv-hero-title" cvFadeIn [cvFadeInDelay]="0.3">
+        {{ item.title }}
+      </h1>
+      
+      <p class="cv-hero-overview" cvFadeIn [cvFadeInDelay]="0.4">
+        {{ item.overview }}
+      </p>
+
+      <div class="cv-hero-actions" cvFadeIn [cvFadeInDelay]="0.5">
+        <a [routerLink]="['/watch', item.category, item.id]" class="cv-btn cv-btn--primary">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          Watch Now
+        </a>
+        <a [routerLink]="['/', item.category, item.id]" class="cv-btn cv-btn--glass">
+          More Info
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide Navigation -->
+  <div class="cv-hero-nav">
+    <div class="cv-hero-arrows">
+      <button (click)="prev()" class="cv-nav-btn" aria-label="Previous slide">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+      <button (click)="next()" class="cv-nav-btn" aria-label="Next slide">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 18l6-6-6-6"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="cv-hero-dots">
+      @for (dot of items; track $index) {
+        <button 
+          (click)="goToSlide($index)"
+          class="cv-dot" 
+          [class.cv-dot--active]="currentIndex() === $index"
+          [attr.aria-label]="'Go to slide ' + ($index + 1)"
+        ></button>
+      }
+    </div>
+  </div>
+
+</div>

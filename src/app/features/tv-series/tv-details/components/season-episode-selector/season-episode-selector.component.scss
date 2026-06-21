@@ -1,0 +1,267 @@
+:host {
+    display: block;
+    width: 100%;
+
+    /* Re-declare locally used CSS tokens just in case (fallback), but assume they come from :root */
+    --local-obsidian-900: var(--cv-obsidian-900, #120D0D);
+    --local-obsidian-800: var(--cv-obsidian-800, #1C1414);
+    --local-obsidian-700: var(--cv-obsidian-700, #2A1D1D);
+    --local-crimson-600: var(--cv-crimson-600, #8C1226);
+    --local-crimson-500: var(--cv-crimson-500, #B91C3C);
+    --local-bone-100: var(--cv-bone-100, #F3ECE6);
+    --local-bone-300: var(--cv-bone-300, #CFC3BC);
+    --local-bone-500: var(--cv-bone-500, #8C8079);
+    --local-glass-fill: var(--cv-glass-fill, rgba(28, 20, 20, 0.55));
+    --local-glass-border: var(--cv-glass-border, rgba(243, 236, 230, 0.08));
+}
+
+.cv-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+// ── Season Tabs ──
+.cv-seasons {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+
+    /* Hide scrollbar but keep functionality */
+    scrollbar-width: none; // Firefox
+
+    &::-webkit-scrollbar {
+        display: none; // Chrome, Safari, Edge
+    }
+}
+
+.cv-season-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1.25rem;
+    border-radius: 999px;
+    border: 1px solid var(--local-glass-border);
+    background: var(--local-glass-fill);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--local-bone-300);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 500;
+
+    &:hover {
+        background: rgba(243, 236, 230, 0.05); // Slight bone tint for hover
+        color: var(--local-bone-100);
+    }
+
+    &--active {
+        background: var(--local-crimson-600);
+        border-color: var(--local-crimson-500);
+        color: var(--local-bone-100);
+
+        &:hover {
+            background: var(--local-crimson-500);
+        }
+    }
+
+    &__count {
+        font-size: 0.75rem;
+        padding: 0.125rem 0.5rem;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.3);
+        color: inherit;
+    }
+}
+
+.cv-divider {
+    height: 1px;
+    background-color: var(--local-obsidian-700);
+    width: 100%;
+}
+
+// ── Episode Grid ──
+.cv-episodes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.25rem;
+}
+
+.cv-episodes-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--local-bone-300);
+    background: var(--local-obsidian-900);
+    border-radius: 0.75rem;
+    border: 1px dashed var(--local-obsidian-700);
+}
+
+// ── Episode Card ──
+.cv-episode {
+    display: flex;
+    flex-direction: column;
+    background: var(--local-obsidian-900);
+    border: 1px solid var(--local-obsidian-700);
+    border-radius: 0.75rem;
+    overflow: hidden;
+    cursor: pointer;
+    text-align: left;
+    padding: 0;
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    font-family: inherit; // Override button default
+
+    &:hover {
+        transform: translateY(-4px);
+        border-color: var(--local-crimson-500);
+    }
+
+    &:focus-visible {
+        outline: none;
+        border-color: var(--local-crimson-500);
+        box-shadow: 0 0 0 3px rgba(185, 28, 60, 0.3); // crimson glow
+    }
+
+    &--active {
+        border-color: var(--local-crimson-500);
+        box-shadow: 0 0 12px rgba(185, 28, 60, 0.4);
+    }
+
+    &__thumb {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: var(--local-obsidian-800);
+        overflow: hidden;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.4s ease;
+        }
+    }
+
+    &:hover &__thumb img {
+        transform: scale(1.05); // Subtle zoom on hover
+    }
+
+    &__no-image {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--local-obsidian-700);
+
+        .cv-icon {
+            width: 48px;
+            height: 48px;
+        }
+    }
+
+    &__badge {
+        position: absolute;
+        background: rgba(10, 8, 8, 0.8);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        color: var(--local-bone-100);
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+
+        &--number {
+            top: 0.5rem;
+            left: 0.5rem;
+        }
+
+        &--runtime {
+            bottom: 0.5rem;
+            right: 0.5rem;
+        }
+    }
+
+    &__info {
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        flex: 1; // Take remaining space
+    }
+
+    &__title {
+        color: var(--local-bone-100);
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 0;
+        line-height: 1.3;
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        line-clamp: 1;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    &__synopsis {
+        color: var(--local-bone-500);
+        font-size: 0.85rem;
+        line-height: 1.4;
+        margin: 0;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+}
+
+// ── Skeletons (Shimmer effect) ──
+.shimmer {
+    background: var(--local-obsidian-800);
+    background-image: linear-gradient(90deg,
+            rgba(255, 255, 255, 0) 0,
+            rgba(255, 255, 255, 0.03) 20%,
+            rgba(255, 255, 255, 0.06) 60%,
+            rgba(255, 255, 255, 0));
+    background-size: 200% 100%;
+    animation: cv-shimmer 1.5s infinite linear;
+}
+
+@keyframes cv-shimmer {
+    0% {
+        background-position: -200% 0;
+    }
+
+    100% {
+        background-position: 200% 0;
+    }
+}
+
+.cv-episode--skeleton {
+    pointer-events: none; // Unclickable
+
+    .cv-episode__title-sk {
+        height: 1.2rem;
+        width: 70%;
+        border-radius: 4px;
+        margin-bottom: 0.25rem;
+    }
+
+    .cv-episode__synopsis-sk {
+        height: 0.85rem;
+        width: 100%;
+        border-radius: 4px;
+        margin-top: 0.25rem;
+
+        &.short {
+            width: 80%;
+        }
+    }
+}

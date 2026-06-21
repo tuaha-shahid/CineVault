@@ -1,0 +1,8 @@
+.cv-shell-main {
+    min-height: calc(100vh - 72px - 400px);
+    /* Adjust based on navbar + approximate footer height */
+    padding-top: 72px;
+    /* Match navbar height */
+    background-color: var(--cv-obsidian-950);
+    transition: background-color 0.3s ease;
+}

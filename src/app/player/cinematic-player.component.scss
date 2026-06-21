@@ -1,0 +1,447 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// CinematicPlayer component styles
+// All colors reference the CineVault CSS custom properties defined in :root.
+// Do NOT hardcode any colour values — always use var(--cv-*).
+// ─────────────────────────────────────────────────────────────────────────────
+
+:host {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+}
+
+// ── Root container ─────────────────────────────────────────────────────────
+
+.cp-root {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+
+    // Suppress ALL native browser video chrome — belt-and-suspenders
+    video::-webkit-media-controls,
+    video::-webkit-media-controls-panel,
+    video::-webkit-media-controls-play-button,
+    video::-webkit-media-controls-start-playback-button,
+    video::-webkit-media-controls-overlay-play-button,
+    video::-webkit-media-controls-timeline,
+    video::-webkit-media-controls-current-time-display,
+    video::-webkit-media-controls-time-remaining-display,
+    video::-webkit-media-controls-mute-button,
+    video::-webkit-media-controls-toggle-closed-captions-button,
+    video::-webkit-media-controls-volume-slider {
+        display: none !important;
+        appearance: none;
+    }
+
+    &:fullscreen {
+        border-radius: 0;
+    }
+}
+
+// ── Video element ─────────────────────────────────────────────────────────
+
+.cp-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+}
+
+// ── Shared overlay base ────────────────────────────────────────────────────
+
+.cp-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+
+    &--spinner {
+        background: transparent;
+    }
+
+    &--error {
+        background: rgba(10, 8, 8, 0.85); // --cv-obsidian-950 at 85%
+        pointer-events: all;
+        gap: 16px;
+        padding: 24px;
+        text-align: center;
+    }
+}
+
+// ── Buffering spinner ──────────────────────────────────────────────────────
+
+.cp-spinner {
+    position: relative;
+    width: 52px;
+    height: 52px;
+
+    div {
+        position: absolute;
+        inset: 0;
+        border: 3px solid transparent;
+        border-top-color: var(--cv-crimson-400);
+        border-radius: 50%;
+        animation: cp-spin 0.9s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+
+        &:nth-child(1) {
+            animation-delay: -0.45s;
+        }
+
+        &:nth-child(2) {
+            animation-delay: -0.3s;
+        }
+
+        &:nth-child(3) {
+            animation-delay: -0.15s;
+        }
+    }
+}
+
+@keyframes cp-spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+// ── Error overlay ─────────────────────────────────────────────────────────
+
+.cp-error-icon {
+    width: 48px;
+    height: 48px;
+    color: var(--cv-crimson-400);
+    flex-shrink: 0;
+}
+
+.cp-error-msg {
+    color: var(--cv-bone-100);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    max-width: 360px;
+    margin: 0;
+}
+
+// ── Centre play button ────────────────────────────────────────────────────
+
+.cp-center-play {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: opacity 0.2s ease;
+
+    &:hover {
+        opacity: 0.85;
+    }
+
+    svg {
+        width: 72px;
+        height: 72px;
+        color: var(--cv-bone-100);
+        filter: drop-shadow(0 0 24px rgba(185, 28, 60, 0.6));
+        transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    &:hover svg {
+        transform: scale(1.08);
+        filter: drop-shadow(0 0 32px rgba(230, 58, 86, 0.8));
+    }
+
+    &:active svg {
+        transform: scale(0.96);
+    }
+}
+
+// ── Controls container — glassmorphism panel ───────────────────────────────
+
+.cp-controls {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 0 12px 10px;
+    background: var(--cv-glass-fill);
+    border-top: 1px solid var(--cv-glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    // Smooth opacity transition for auto-hide
+    opacity: 1;
+    transition: opacity 0.3s ease;
+    pointer-events: all;
+
+    &--hidden {
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+// ── Seek bar ──────────────────────────────────────────────────────────────
+
+.cp-seek {
+    position: relative;
+    height: 20px; // hit target height
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    padding: 8px 0;
+}
+
+.cp-seek__track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: rgba(243, 236, 230, 0.15); // bone translucent — empty track
+    border-radius: 4px;
+    overflow: hidden;
+    pointer-events: none;
+
+    .cp-seek:hover & {
+        height: 6px;
+        transition: height 0.15s ease;
+    }
+}
+
+// Buffered amount — translucent bone tone (NEVER a different hue)
+.cp-seek__buffered {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: rgba(207, 195, 188, 0.35); // --cv-bone-300 translucent
+    border-radius: 4px;
+    transition: width 0.4s linear;
+    pointer-events: none;
+}
+
+// Playback progress — crimson accent
+.cp-seek__progress {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: var(--cv-crimson-500);
+    border-radius: 4px;
+    pointer-events: none;
+
+    // Thumb indicator dot at the leading edge
+    &::after {
+        content: '';
+        position: absolute;
+        right: -5px;
+        top: 50%;
+        transform: translateY(-50%) scale(0);
+        width: 12px;
+        height: 12px;
+        background: var(--cv-bone-100);
+        border-radius: 50%;
+        box-shadow: 0 0 6px rgba(185, 28, 60, 0.6);
+        transition: transform 0.15s ease;
+    }
+
+    .cp-seek:hover &::after {
+        transform: translateY(-50%) scale(1);
+    }
+}
+
+// Transparent range input that drives the actual interaction
+// The visual track layers are purely cosmetic divs layered underneath.
+.cp-seek__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+
+    &:focus {
+        outline: none;
+    }
+}
+
+// ── Bottom bar row ────────────────────────────────────────────────────────
+
+.cp-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.cp-bar__left,
+.cp-bar__right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+// ── Icon buttons ──────────────────────────────────────────────────────────
+
+.cp-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--cv-bone-100);
+    transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+
+    svg {
+        width: 20px;
+        height: 20px;
+        pointer-events: none;
+    }
+
+    &:hover {
+        background: rgba(243, 236, 230, 0.08);
+        color: var(--cv-crimson-400);
+    }
+
+    &:active {
+        transform: scale(0.9);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--cv-crimson-500);
+        outline-offset: 2px;
+    }
+
+    &--play {
+        width: 40px;
+        height: 40px;
+
+        svg {
+            width: 24px;
+            height: 24px;
+        }
+    }
+}
+
+// ── Time display ──────────────────────────────────────────────────────────
+
+.cp-time {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--cv-bone-300);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.cp-time__sep {
+    opacity: 0.5;
+}
+
+// ── Volume control ────────────────────────────────────────────────────────
+
+.cp-volume {
+    width: 80px;
+    display: flex;
+    align-items: center;
+}
+
+.cp-volume__input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    background: rgba(243, 236, 230, 0.15);
+    border-radius: 4px;
+    cursor: pointer;
+    outline: none;
+    accent-color: var(--cv-crimson-500);
+    transition: background 0.15s ease;
+
+    &:hover {
+        background: rgba(243, 236, 230, 0.25);
+    }
+
+    // WebKit thumb
+    &::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--cv-bone-100);
+        cursor: pointer;
+        box-shadow: 0 0 4px rgba(185, 28, 60, 0.4);
+        transition: transform 0.1s ease, box-shadow 0.1s ease;
+
+        &:hover {
+            transform: scale(1.25);
+            box-shadow: 0 0 8px rgba(230, 58, 86, 0.6);
+        }
+    }
+
+    // Firefox thumb
+    &::-moz-range-thumb {
+        width: 12px;
+        height: 12px;
+        border: none;
+        border-radius: 50%;
+        background: var(--cv-bone-100);
+        cursor: pointer;
+        box-shadow: 0 0 4px rgba(185, 28, 60, 0.4);
+    }
+
+    // Firefox progress fill (crimson)
+    &::-moz-range-progress {
+        background: var(--cv-crimson-500);
+        border-radius: 4px;
+        height: 4px;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--cv-crimson-500);
+        outline-offset: 3px;
+        border-radius: 4px;
+    }
+}
+
+// ── Responsive: collapse volume on small screens ──────────────────────────
+
+@media (max-width: 480px) {
+    .cp-volume {
+        width: 56px;
+    }
+
+    .cp-time {
+        font-size: 0.72rem;
+    }
+
+    .cp-center-play svg {
+        width: 56px;
+        height: 56px;
+    }
+}

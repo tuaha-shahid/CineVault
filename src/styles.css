@@ -1,1 +1,80 @@
-/* You can add global styles to this file, and also import other style files */
+/* ── Google Fonts import — MUST be first ─────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* ═══════════════════════════════════════════════════════════════════════
+   CineVault — Global Design Tokens & Base Reset
+   Includes Dark (Default) and Light (Override) versions.
+════════════════════════════════════════════════════════════════════════ */
+
+:root {
+    /* Base Obsidian Tokens (Dark Mode) */
+    --cv-obsidian-950: #0A0808;
+    --cv-obsidian-900: #120D0D;
+    --cv-obsidian-800: #1C1414;
+    --cv-obsidian-700: #2A1D1D;
+
+    /* Crimson Accent Tokens */
+    --cv-crimson-600: #8C1226;
+    --cv-crimson-500: #B91C3C;
+    --cv-crimson-400: #E63A56;
+
+    /* Gold Tokens */
+    --cv-gold-400: #C9A24B;
+
+    /* Bone Text Tokens */
+    --cv-bone-100: #F3ECE6;
+    --cv-bone-300: #CFC3BC;
+    --cv-bone-500: #8C8079;
+
+    /* Glassmorphism Recipe */
+    --cv-glass-fill: rgba(28, 20, 20, 0.55);
+    --cv-glass-border: rgba(243, 236, 230, 0.08);
+
+    --cv-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* Light Theme Override */
+[data-theme="light"] {
+    --cv-obsidian-950: #FAF7F5;
+    /* page background */
+    --cv-obsidian-900: #FFFFFF;
+    /* card surface */
+    --cv-obsidian-800: #F0E9E5;
+    /* elevated surface */
+    --cv-obsidian-700: #DDD2CB;
+    /* borders */
+
+    --cv-bone-100: #1C1414;
+    /* primary text (near-black) */
+    --cv-bone-300: #463434;
+    /* secondary text */
+    --cv-bone-500: #8C8079;
+    /* tertiary text (works on both) */
+
+    --cv-glass-fill: rgba(255, 255, 255, 0.55);
+    --cv-glass-border: rgba(28, 20, 20, 0.08);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+}
+
+body {
+    background-color: var(--cv-obsidian-950);
+    color: var(--cv-bone-100);
+    font-family: var(--cv-font);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.5;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
