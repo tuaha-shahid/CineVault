@@ -50,6 +50,10 @@ export class HlsEngineService {
     callbacks: HlsEventCallbacks,
   ): void {
     if (!isPlatformBrowser(this.platformId)) return;
+    if (!url) {
+      callbacks.onError('No stream URL provided. Playback cannot start.');
+      return;
+    }
 
     this.videoEl = video;
     this.callbacks = callbacks;

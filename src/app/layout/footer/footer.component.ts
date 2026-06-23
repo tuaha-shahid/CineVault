@@ -36,7 +36,7 @@ import { RouterLink } from '@angular/router';
           <nav>
             <a routerLink="/about">About</a>
             <a routerLink="/contact">Contact</a>
-            <a href="#">Terms & Privacy</a>
+            <a routerLink="/terms">Terms & Privacy</a>
           </nav>
         </div>
 

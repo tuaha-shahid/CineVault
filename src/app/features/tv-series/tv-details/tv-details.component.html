@@ -1,0 +1,64 @@
+<div class="cv-details-page" *ngIf="series() as item">
+  
+  <!-- Hero Backdrop Section -->
+  <div class="cv-details-hero">
+    <div class="cv-hero-backdrop" [style.backgroundImage]="'url(' + (item.backdropUrl || '') + ')'"></div>
+    <div class="cv-hero-scrim"></div>
+    
+    <div class="cv-hero-content">
+      <div class="cv-hero-info">
+        <h1 class="cv-title">{{ item.title }}</h1>
+        
+        <div class="cv-metadata">
+          <span class="cv-rating">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+            {{ item.voteAverage | number:'1.1-1' }}
+          </span>
+          <span class="cv-dot">•</span>
+          <span class="cv-year">{{ item.releaseDate | date:'yyyy' }}</span>
+          <span class="cv-dot">•</span>
+          <span class="cv-seasons">{{ item.numberOfSeasons }} Seasons</span>
+          <span class="cv-dot" *ngIf="item.adult">•</span>
+          <span class="cv-badge" *ngIf="item.adult">18+</span>
+        </div>
+
+        <div class="cv-genres">
+          <span *ngFor="let genre of item.genres" class="cv-genre-tag">{{ genre.name }}</span>
+        </div>
+
+        <p class="cv-overview">{{ item.overview }}</p>
+
+        <div class="cv-actions">
+          <button class="cv-btn cv-btn--primary" (click)="onWatchNow()">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+            {{ selectedEpisodeId() ? 'Watch Selective Episode' : 'Watch Now' }}
+          </button>
+          <button class="cv-btn cv-btn--secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            Add to List
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Season & Episode Selector -->
+  <div class="cv-details-content" *ngIf="item.seasons">
+    <app-season-episode-selector 
+      [tvId]="item.id" 
+      [seasons]="item.seasons"
+      (episodeSelected)="onEpisodeSelected($event)"
+    />
+  </div>
+
+</div>
+
+<!-- Loading State -->
+<div class="cv-details-loader" *ngIf="isLoading()">
+  <div class="cv-spinner"></div>
+</div>
+
+<!-- Error State -->
+<div class="cv-details-error" *ngIf="error()">
+  <p>{{ error() }}</p>
+</div>

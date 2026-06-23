@@ -4,12 +4,11 @@ import { Observable } from 'rxjs';
 import { TMDB_CONFIG } from '../config/tmdb.config';
 
 /**
- * Functional HTTP interceptor that attaches the TMDB OAuth 2.0 Bearer token
- * to every outgoing request whose URL starts with the configured TMDB API
- * base URL.
+ * Functional HTTP interceptor that attaches the TMDB v3 API Key
+ * as a query parameter to every outgoing request whose URL starts 
+ * with the configured TMDB API base URL.
  *
- * Requests to any other origin are passed through untouched, ensuring the
- * token is never leaked to third-party hosts.
+ * Requests to any other origin are passed through untouched.
  *
  * Register in `app.config.ts`:
  * ```ts
@@ -28,10 +27,7 @@ export const tmdbAuthInterceptor: HttpInterceptorFn = (
   }
 
   const authorizedReq = req.clone({
-    setHeaders: {
-      Authorization: `Bearer ${config.bearerToken}`,
-      'Content-Type': 'application/json;charset=utf-8',
-    },
+    params: req.params.set('api_key', config.apiKey)
   });
 
   return next(authorizedReq);

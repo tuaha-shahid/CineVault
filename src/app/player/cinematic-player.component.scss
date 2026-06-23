@@ -45,12 +45,25 @@
 
 // ── Video element ─────────────────────────────────────────────────────────
 
-.cp-video {
-    display: block;
+.cp-video,
+.cp-iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain;
     background: #000;
+    display: block;
+    object-fit: contain;
+}
+
+.cp-iframe {
+    border: none;
+    z-index: 1;
+}
+
+.cp-video {
+    z-index: 2;
 }
 
 // ── Shared overlay base ────────────────────────────────────────────────────
@@ -75,6 +88,19 @@
         padding: 24px;
         text-align: center;
     }
+
+    &--loading {
+        background: #000;
+        gap: 20px;
+        pointer-events: all;
+    }
+}
+
+.cp-loading-msg {
+    color: var(--cv-bone-200);
+    font-size: 0.95rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
 }
 
 // ── Buffering spinner ──────────────────────────────────────────────────────
@@ -287,61 +313,72 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    margin-top: 4px;
+    height: 48px;
+    margin-top: 8px;
 }
 
-.cp-bar__left,
-.cp-bar__right {
+.cp-bar__zone {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
+
+    &--left {
+        flex: 1;
+        justify-content: flex-start;
+    }
+
+    &--center {
+        flex: 2;
+        justify-content: center;
+    }
+
+    &--right {
+        flex: 1;
+        justify-content: flex-end;
+    }
 }
 
 // ── Icon buttons ──────────────────────────────────────────────────────────
 
 .cp-btn {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    padding: 6px;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
     background: transparent;
     border: none;
-    border-radius: 6px;
+    border-radius: 8px;
     cursor: pointer;
     color: var(--cv-bone-100);
-    transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
     svg {
-        width: 20px;
-        height: 20px;
+        width: 22px;
+        height: 22px;
         pointer-events: none;
     }
 
     &:hover {
-        background: rgba(243, 236, 230, 0.08);
+        background: rgba(var(--cv-bone-100-rgb), 0.1);
         color: var(--cv-crimson-400);
+        transform: translateY(-1px);
     }
 
     &:active {
-        transform: scale(0.9);
+        transform: scale(0.94);
     }
 
-    &:focus-visible {
-        outline: 2px solid var(--cv-crimson-500);
-        outline-offset: 2px;
-    }
-
-    &--play {
-        width: 40px;
-        height: 40px;
-
-        svg {
-            width: 24px;
-            height: 24px;
-        }
+    .cp-skip-label {
+        position: absolute;
+        font-size: 8px;
+        font-weight: 800;
+        top: 52%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: currentColor;
     }
 }
 
@@ -350,98 +387,85 @@
 .cp-time {
     display: flex;
     align-items: center;
-    gap: 4px;
-    font-size: 0.8rem;
+    gap: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: var(--cv-bone-300);
+    color: var(--cv-bone-200);
     letter-spacing: 0.02em;
-    white-space: nowrap;
-}
+    background: rgba(0, 0, 0, 0.3);
+    padding: 4px 16px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
 
-.cp-time__sep {
-    opacity: 0.5;
+    .cp-time__current {
+        color: var(--cv-bone-100);
+    }
+
+    .cp-time__sep {
+        opacity: 0.3;
+    }
+
+    .cp-time__total {
+        opacity: 0.7;
+    }
 }
 
 // ── Volume control ────────────────────────────────────────────────────────
 
-.cp-volume {
-    width: 80px;
+.cp-volume-group {
     display: flex;
     align-items: center;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+    padding-right: 12px;
+    transition: background 0.2s ease;
+
+    &:hover {
+        background: rgba(0, 0, 0, 0.4);
+    }
+}
+
+.cp-volume {
+    width: 0;
+    overflow: hidden;
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    .cp-volume-group:hover & {
+        width: 80px;
+        margin-left: 4px;
+    }
 }
 
 .cp-volume__input {
-    -webkit-appearance: none;
     appearance: none;
+    -webkit-appearance: none;
     width: 100%;
     height: 4px;
-    background: rgba(243, 236, 230, 0.15);
-    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 2px;
     cursor: pointer;
     outline: none;
-    accent-color: var(--cv-crimson-500);
-    transition: background 0.15s ease;
 
-    &:hover {
-        background: rgba(243, 236, 230, 0.25);
-    }
-
-    // WebKit thumb
     &::-webkit-slider-thumb {
-        -webkit-appearance: none;
         appearance: none;
-        width: 12px;
-        height: 12px;
+        -webkit-appearance: none;
+        width: 10px;
+        height: 10px;
+        background: white;
         border-radius: 50%;
-        background: var(--cv-bone-100);
-        cursor: pointer;
-        box-shadow: 0 0 4px rgba(185, 28, 60, 0.4);
-        transition: transform 0.1s ease, box-shadow 0.1s ease;
-
-        &:hover {
-            transform: scale(1.25);
-            box-shadow: 0 0 8px rgba(230, 58, 86, 0.6);
-        }
-    }
-
-    // Firefox thumb
-    &::-moz-range-thumb {
-        width: 12px;
-        height: 12px;
-        border: none;
-        border-radius: 50%;
-        background: var(--cv-bone-100);
-        cursor: pointer;
-        box-shadow: 0 0 4px rgba(185, 28, 60, 0.4);
-    }
-
-    // Firefox progress fill (crimson)
-    &::-moz-range-progress {
-        background: var(--cv-crimson-500);
-        border-radius: 4px;
-        height: 4px;
-    }
-
-    &:focus-visible {
-        outline: 2px solid var(--cv-crimson-500);
-        outline-offset: 3px;
-        border-radius: 4px;
+        box-shadow: 0 0 10px rgba(var(--cv-crimson-600-rgb), 0.5);
     }
 }
 
-// ── Responsive: collapse volume on small screens ──────────────────────────
+// ── Responsive ────────────────────────────────────────────────────────────
 
-@media (max-width: 480px) {
-    .cp-volume {
-        width: 56px;
+@media (max-width: 640px) {
+    .cp-bar__zone--center {
+        display: none;
     }
 
-    .cp-time {
-        font-size: 0.72rem;
-    }
-
-    .cp-center-play svg {
-        width: 56px;
-        height: 56px;
+    .cp-volume-group:hover .cp-volume {
+        width: 60px;
     }
 }

@@ -9,8 +9,9 @@ import { tmdbAuthInterceptor } from './core/interceptors/tmdb-auth.interceptor';
 const tmdbConfig: TmdbConfig = {
   apiBaseUrl: 'https://api.themoviedb.org/3',
   imageBaseUrl: 'https://image.tmdb.org/t/p',
-  // Recommended to store this in an environment file in actual production
-  bearerToken: 'YOUR_TMDB_BEARER_TOKEN_HERE',
+  apiKey: '627224b323b75e37150d1f48ac2ba2e2',
+  defaultLanguage: 'en-US',
+  streamBaseUrl: 'https://backend-cine-vault.vercel.app/api/stream',
 };
 
 export const appConfig: ApplicationConfig = {

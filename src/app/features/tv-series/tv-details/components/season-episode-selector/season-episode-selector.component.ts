@@ -33,7 +33,7 @@ export class SeasonEpisodeSelectorComponent implements OnInit {
   @Input({ required: true }) seasons: Season[] = [];
 
   // ── Outputs ────────────────────────────────────────────────────────────────
-  @Output() episodeSelected = new EventEmitter<number>();
+  @Output() episodeSelected = new EventEmitter<Episode>();
 
   // ── DI ─────────────────────────────────────────────────────────────────────
   private readonly mediaStore = inject(MediaStoreService);
@@ -90,6 +90,6 @@ export class SeasonEpisodeSelectorComponent implements OnInit {
 
   selectEpisode(episode: Episode): void {
     this.selectedEpisodeId.set(episode.id);
-    this.episodeSelected.emit(episode.id);
+    this.episodeSelected.emit(episode);
   }
 }

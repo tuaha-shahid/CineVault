@@ -1,248 +1,44 @@
-<div class="cp-root" #playerRoot>
-
-  <!-- ═══════════════════════════════════════════════════════════
-       Video element — native controls are NEVER set.
-       playsinline, disablePictureInPicture, controlsList all
-       suppress every form of browser-native chrome.
-  ════════════════════════════════════════════════════════════ -->
-  <video
-    #videoEl
-    class="cp-video"
-    [poster]="poster"
-    playsinline
-    disablePictureInPicture
-    controlsList="nodownload noremoteplayback"
-    preload="metadata"
-  >
-    @for (track of subtitleTracks; track track.lang) {
-      <track
-        kind="subtitles"
-        [label]="track.label"
-        [srclang]="track.lang"
-        [src]="track.url"
-      />
-    }
-  </video>
-
-  <!-- ═══════════════════════════════════════════════════════════
-       Buffering spinner overlay
-  ════════════════════════════════════════════════════════════ -->
-  @if (isBuffering() && !errorMessage()) {
-    <div class="cp-overlay cp-overlay--spinner" aria-label="Buffering…" role="status">
-      <div class="cp-spinner">
-        <div></div><div></div><div></div><div></div>
-      </div>
-    </div>
-  }
-
-  <!-- ═══════════════════════════════════════════════════════════
-       Error overlay
-  ════════════════════════════════════════════════════════════ -->
-  @if (errorMessage()) {
-    <div class="cp-overlay cp-overlay--error" role="alert">
-      <svg class="cp-error-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
-        <path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="1.5"
-              stroke-linecap="round"/>
-      </svg>
-      <p class="cp-error-msg">{{ errorMessage() }}</p>
-    </div>
-  }
-
-  <!-- ═══════════════════════════════════════════════════════════
-       Centre play/pause overlay (shown when paused, no error)
-  ════════════════════════════════════════════════════════════ -->
-  @if (!isPlaying() && !isBuffering() && !errorMessage()) {
-    <button
-      class="cp-center-play"
-      (click)="togglePlay()"
-      aria-label="Play"
-      type="button"
-    >
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M8 5.14v14l11-7-11-7z"/>
-      </svg>
-    </button>
-  }
-
-  <!-- ═══════════════════════════════════════════════════════════
-       Control bar — glassmorphism panel at the bottom
-  ════════════════════════════════════════════════════════════ -->
-  <div
-    class="cp-controls"
-    [class.cp-controls--hidden]="!controlsVisible()"
-    role="group"
-    aria-label="Video controls"
-  >
-
-    <!-- ── Seek bar ──────────────────────────────────────────── -->
-    <div class="cp-seek" role="group" aria-label="Seek">
-      <!-- Visual track layers (buffered + progress fill) -->
-      <div class="cp-seek__track">
-        <div
-          class="cp-seek__buffered"
-          [style.width.%]="bufferedPercent()"
-        ></div>
-        <div
-          class="cp-seek__progress"
-          [style.width.%]="progressPercent()"
-        ></div>
-      </div>
-
-      <!-- Transparent range input stretched exactly over the track;
-           drives the scrub interaction. The visual fill comes from
-           the div layers above — not from range styling. -->
-      <input
-        #seekInput
-        class="cp-seek__input"
-        type="range"
-        min="0"
-        max="100"
-        step="0.1"
-        [value]="progressPercent()"
-        (input)="onSeekInput($event)"
-        (change)="onSeekCommit($event)"
-        aria-label="Seek bar"
-      />
-    </div>
-
-    <!-- ── Bottom row ────────────────────────────────────────── -->
-    <div class="cp-bar">
-
-      <!-- Left: play/pause + skips + time -->
-      <div class="cp-bar__left">
-
-        <!-- Skip back 10s -->
-        <button
-          class="cp-btn"
-          (click)="skip(-10)"
-          title="Skip back 10s"
-          aria-label="Skip back 10 seconds"
-          type="button"
-        >
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12.5 3a9 9 0 1 0 8.46 5.95l-1.88.68A7 7 0 1 1 12.5 5V3z"/>
-            <path d="M11.5 3l3-3 1.06 1.06L12.5 3l3.06 2.94L14.5 7l-3-3z"/>
-            <text x="7.5" y="15.5" font-size="5.5" font-family="sans-serif"
-                  fill="currentColor" text-anchor="middle">10</text>
-          </svg>
-        </button>
-
-        <!-- Play / Pause -->
-        <button
-          class="cp-btn cp-btn--play"
-          (click)="togglePlay()"
-          [attr.aria-label]="isPlaying() ? 'Pause' : 'Play'"
-          type="button"
-        >
-          @if (isPlaying()) {
-            <!-- Pause icon -->
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-            </svg>
-          } @else {
-            <!-- Play icon -->
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M8 5.14v14l11-7-11-7z"/>
-            </svg>
-          }
-        </button>
-
-        <!-- Skip forward 10s -->
-        <button
-          class="cp-btn"
-          (click)="skip(10)"
-          title="Skip forward 10s"
-          aria-label="Skip forward 10 seconds"
-          type="button"
-        >
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M11.5 3a9 9 0 1 1-8.46 5.95l1.88.68A7 7 0 1 0 11.5 5V3z"/>
-            <path d="M12.5 3l-3-3-1.06 1.06L11.5 3 8.44 5.94 9.5 7l3-3z"/>
-            <text x="16.5" y="15.5" font-size="5.5" font-family="sans-serif"
-                  fill="currentColor" text-anchor="middle">10</text>
-          </svg>
-        </button>
-
-        <!-- Time display -->
-        <div class="cp-time" aria-live="polite" aria-label="Playback time">
-          <span>{{ currentTimeLabel() }}</span>
-          <span class="cp-time__sep">/</span>
-          <span>{{ durationLabel() }}</span>
-        </div>
-      </div>
-
-      <!-- Right: volume + fullscreen -->
-      <div class="cp-bar__right">
-
-        <!-- Mute toggle -->
-        <button
-          class="cp-btn"
-          (click)="toggleMute()"
-          [attr.aria-label]="isMuted() ? 'Unmute' : 'Mute'"
-          type="button"
-        >
-          @if (isMuted() || volume() === 0) {
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M16.5 12A4.5 4.5 0 0 0 14 7.97V10.18L16.45 12.63C16.48
-                       12.43 16.5 12.22 16.5 12zM19 12c0 .94-.2 1.82-.54
-                       2.64l1.51 1.51A9 9 0 0 0 21 12c0-4.28-3-7.86-7-8.77v2.06
-                       c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5
-                       5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06A8.99
-                       8.99 0 0 0 17.73 18.27L19.73 20.27 21 19l-9-9L4.27 3z
-                       M12 4L9.91 6.09 12 8.18V4z"/>
-            </svg>
-          } @else if (volume() < 0.5) {
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M7 9v6h4l5 5V4l-5 5H7z M16.5 12A4.5 4.5 0 0 0
-                       14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
-            </svg>
-          } @else {
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05
-                       c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5
-                       6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77
-                       s-2.99-7.86-7-8.77z"/>
-            </svg>
-          }
-        </button>
-
-        <!-- Volume slider -->
-        <div class="cp-volume">
-          <input
-            class="cp-volume__input"
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            [value]="isMuted() ? 0 : volume()"
-            (input)="onVolumeInput($event)"
-            aria-label="Volume"
-          />
-        </div>
-
-        <!-- Fullscreen toggle -->
-        <button
-          class="cp-btn"
-          (click)="toggleFullscreen()"
-          [attr.aria-label]="isFullscreen() ? 'Exit fullscreen' : 'Enter fullscreen'"
-          type="button"
-        >
-          @if (isFullscreen()) {
-            <!-- Exit fullscreen icon -->
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5
-                       zm2-11V5h-2v5h5V8h-3z"/>
-            </svg>
-          } @else {
-            <!-- Enter fullscreen icon -->
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3z
-                       M14 5v2h3v3h2V5h-5z"/>
-            </svg>
-          }
-        </button>
-      </div>
-    </div>
+<!-- ═══════════════════════════════════════════════════════════
+     Standalone Responsive Player Wrapper
+════════════════════════════════════════════════════════════ -->
+<div class="player-wrapper" style="position: relative; width: 100%; height: 500px; background: #000; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.4);">
+  
+  <!-- Loading Overlay -->
+  <div *ngIf="isLoadingStream() || !safeStreamUrl()" style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #fff; background: #000; z-index: 10;">
+     <div class="cp-spinner" style="margin-bottom: 15px; width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1); border-top-color: var(--cv-primary-500); border-radius: 50%; animation: cp-spin 0.8s linear infinite;"></div>
+     <p style="font-size: 14px; font-weight: 500; letter-spacing: 0.5px; opacity: 0.8;">Loading Cinema Stream Engine...</p>
   </div>
+
+  <!-- Active Embed Player -->
+  <iframe 
+    *ngIf="!isLoadingStream() && safeStreamUrl()"
+    [src]="safeStreamUrl()!" 
+    style="width: 100%; height: 100%; border: none;"
+    allowfullscreen 
+    referrerpolicy="no-referrer"
+    allow="autoplay; encrypted-media; picture-in-picture"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-presentation">
+  </iframe>
 </div>
+
+<!-- Interactive Server Switcher Grid -->
+<div *ngIf="allSources() && allSources().length > 0" style="margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; padding: 0 4px;">
+  <button 
+    *ngFor="let source of allSources(); let i = index" 
+    (click)="switchSource(source.url)"
+    [style.background]="activeSourceIndex() === i ? 'var(--cv-primary-500)' : '#1a1a1a'"
+    [style.border]="activeSourceIndex() === i ? '1px solid var(--cv-primary-400)' : '1px solid #333'"
+    style="color: #fff; padding: 10px 22px; border-radius: 20px; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); display: flex; align-items: center; gap: 8px; outline: none;">
+    
+    <!-- Status Indicator -->
+    <span [style.background]="activeSourceIndex() === i ? '#fff' : 'var(--cv-primary-500)'" style="width: 6px; height: 6px; border-radius: 50%; display: inline-block;"></span>
+    
+    {{ source.name || 'Server ' + (i + 1) }}
+  </button>
+</div>
+
+<style>
+@keyframes cp-spin {
+  to { transform: rotate(360deg); }
+}
+</style>

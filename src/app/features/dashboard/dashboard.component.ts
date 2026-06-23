@@ -21,6 +21,15 @@ import { GsapFadeInDirective } from '../../shared/directives/gsap-fade-in.direct
   template: `
     <div class="cv-dashboard">
       
+      <!-- Global Error Banner -->
+      <div class="cv-error-banner" *ngIf="error()" cvFadeIn>
+        <div class="cv-error-content">
+          <i class="cv-icon-error"></i>
+          <span>{{ error() }}</span>
+          <button (click)="retry()" class="cv-retry-btn">Retry Connection</button>
+        </div>
+      </div>
+
       <!-- Loading Overlay -->
       <div class="cv-loader" *ngIf="isLoading()">
         <div class="cv-shimmer-bar"></div>
@@ -85,6 +94,47 @@ import { GsapFadeInDirective } from '../../shared/directives/gsap-fade-in.direct
       gap: 80px;
     }
 
+    .cv-error-banner {
+      position: fixed;
+      top: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1100;
+      width: 92%;
+      max-width: 600px;
+      background: var(--cv-glass-800);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(var(--cv-crimson-rgb), 0.3);
+      border-radius: 12px;
+      padding: 16px 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    }
+
+    .cv-error-content {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: var(--cv-bone-100);
+      font-weight: 500;
+
+      span { flex: 1; }
+    }
+
+    .cv-retry-btn {
+      background: var(--cv-crimson-600);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.3s;
+
+      &:hover {
+        background: var(--cv-crimson-500);
+      }
+    }
+
     .cv-loader {
       position: fixed;
       top: 0;
@@ -119,6 +169,7 @@ export class DashboardComponent implements OnInit {
   readonly tvSeries = this.store.tvSeries;
   readonly anime = this.store.anime;
   readonly isLoading = this.store.isLoading;
+  readonly error = this.store.error;
 
   readonly activeCategory = signal<MediaCategory>(MediaCategory.Movie);
   
@@ -142,7 +193,11 @@ export class DashboardComponent implements OnInit {
   };
 
   ngOnInit(): void {
-    // Initial fetch
+    this.retry();
+  }
+
+  retry(): void {
+    // Initial fetch or retry
     this.store.loadTrending('week');
     this.store.loadMovies(1);
   }

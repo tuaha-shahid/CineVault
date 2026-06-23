@@ -1,4 +1,5 @@
 import { Genre, TmdbGenreRaw } from './genre.model';
+import { TmdbSeasonRaw, Season } from './season-episode.model';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Canonical category enum
@@ -69,11 +70,53 @@ export interface TmdbDetailsRaw extends Omit<TmdbMediaRaw, 'genre_ids'> {
   in_production?: boolean;
   networks?: Array<{ id: number; name: string; logo_path: string | null }>;
   last_air_date?: string;
+  seasons?: TmdbSeasonRaw[];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // App-facing, normalized interfaces — the only types components ever see.
 // ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Trailer/Video info normalized from TMDB.
+ */
+export interface MediaVideo {
+  id: string;
+  key: string;
+  name: string;
+  site: string;
+  type: string; // 'Trailer', 'Teaser', etc.
+  isOfficial: boolean;
+}
+
+/**
+ * Cast member normalized from TMDB.
+ */
+export interface CastMember {
+  id: number;
+  name: string;
+  character: string;
+  profileUrl: string | null;
+}
+
+/**
+ * Crew member normalized from TMDB.
+ */
+export interface CrewMember {
+  id: number;
+  name: string;
+  job: string;
+  profileUrl: string | null;
+}
+
+/**
+ * Bundled extra data returned by details calls with append_to_response.
+ */
+export interface DetailsExtras {
+  videos: MediaVideo[];
+  cast: CastMember[];
+  crew: CrewMember[];
+}
 
 /**
  * Unified media item interface.  Both movies and TV shows (including anime)
@@ -115,6 +158,10 @@ export interface MediaItem {
   episodeRunTime?: number[];
   inProduction?: boolean;
   lastAirDate?: string;
+  seasons?: Season[];
+
+  // ── Appended extras (via append_to_response) ─────────────────────────────
+  extras?: DetailsExtras;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

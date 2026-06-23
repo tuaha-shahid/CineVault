@@ -14,6 +14,7 @@ import { Genre, TmdbGenreRaw } from '../models/genre.model';
 import { Episode, Season, TmdbEpisodeRaw, TmdbSeasonRaw, TmdbSeasonDetailRaw } from '../models/season-episode.model';
 import { PagedResult, TmdbPagedResponseRaw } from '../models/api-response.model';
 import { buildImageUrl } from '../utils/image-url.util';
+import { TmdbApiError, TmdbDetailsWithExtrasRaw, TmdbCastMemberRaw, TmdbCrewMemberRaw, TmdbVideoRaw } from './tmdb.service';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Internal cache key type
@@ -58,7 +59,9 @@ export class MediaStoreService {
   private readonly _tvSeries = signal<PagedResult<MediaItem> | null>(null);
   private readonly _anime = signal<PagedResult<MediaItem> | null>(null);
   private readonly _searchResults = signal<PagedResult<MediaItem> | null>(null);
+  private readonly _currentSearchQuery = signal<string>('');
   private readonly _currentDetail = signal<MediaItem | null>(null);
+  private readonly _currentStream = signal<any | null>(null);
 
   // ── Public read-only signals ───────────────────────────────────────────────
 
@@ -76,9 +79,11 @@ export class MediaStoreService {
 
   /** Most recent search results. */
   readonly searchResults: Signal<PagedResult<MediaItem> | null> = this._searchResults.asReadonly();
+  readonly currentSearchQuery: Signal<string> = this._currentSearchQuery.asReadonly();
 
   /** Details for the currently viewed media item. */
   readonly currentDetail: Signal<MediaItem | null> = this._currentDetail.asReadonly();
+  readonly currentStream: Signal<any | null> = this._currentStream.asReadonly();
 
   // ── Computed convenience signals ───────────────────────────────────────────
 
@@ -116,11 +121,12 @@ export class MediaStoreService {
 
   /**
    * Loads popular movies (paginated) into the {@link movies} signal.
-   * @param page - 1-indexed page number (defaults to 1).
+   * @param page   - 1-indexed page number (defaults to 1).
+   * @param region - Optional ISO 3166-1 country code.
    */
-  async loadMovies(page?: number): Promise<void> {
+  async loadMovies(page?: number, region?: string): Promise<void> {
     await this.run(async () => {
-      const raw = await firstValueFrom(this.tmdb.getPopularMovies(page));
+      const raw = await firstValueFrom(this.tmdb.getPopularMovies(page, region));
       this._movies.set(this.normalizePagedResult(raw, MediaCategory.Movie));
     });
   }
@@ -152,9 +158,10 @@ export class MediaStoreService {
    * Runs a multi-type search and stores results in the {@link searchResults}
    * signal. Person results from TMDB are filtered out automatically.
    */
-  async search(query: string): Promise<void> {
+  async search(query: string, page: number = 1): Promise<void> {
+    this._currentSearchQuery.set(query);
     await this.run(async () => {
-      const raw = await firstValueFrom(this.tmdb.searchMulti(query));
+      const raw = await firstValueFrom(this.tmdb.searchMulti(query, page));
       const filtered: TmdbMediaRaw[] = raw.results.filter(
         r => r.media_type === 'movie' || r.media_type === 'tv',
       );
@@ -167,10 +174,10 @@ export class MediaStoreService {
   }
 
   /**
-   * Loads full details for a media item.
+   * Loads full details for a media item, including trailers, cast, and crew.
    *
-   * - Returns the cached {@link MediaItem} immediately on subsequent calls
-   *   (cache key: `${category}-${id}`).
+   * - Returns the cached {@link MediaItem} immediately on subsequent calls.
+   *   (CACHE NOTE: Append-to-response data is cached alongside base details).
    * - Updates the {@link currentDetail} signal.
    *
    * @returns The normalized {@link MediaItem}, or `null` if the request fails.
@@ -190,10 +197,13 @@ export class MediaStoreService {
       const tmdbCategory =
         category === MediaCategory.Anime ? MediaCategory.TvSeries : category;
 
+      // Bundle extra info (trailers, credits) into the same single HTTP request
+      const extras = ['videos', 'credits', 'images'];
+
       const raw = await firstValueFrom(
         tmdbCategory === MediaCategory.Movie
-          ? this.tmdb.getMovieDetails(id)
-          : this.tmdb.getTvDetails(id),
+          ? this.tmdb.getMovieDetails(id, extras)
+          : this.tmdb.getTvDetails(id, extras),
       );
 
       const item = this.normalizeDetails(raw, category);
@@ -215,6 +225,37 @@ export class MediaStoreService {
    * @param seasonNumber - Season number (1-indexed).
    * @returns Normalized {@link Episode} array, or empty array on error.
    */
+  /**
+   * Resolves an IMDB or TVDB external ID to a normalized MediaItem.
+   *
+   * @returns The normalized {@link MediaItem}, or `null` if no match is found.
+   */
+  async findByExternalId(
+    externalId: string,
+    source: 'imdb_id' | 'tvdb_id' = 'imdb_id',
+  ): Promise<MediaItem | null> {
+    let result: MediaItem | null = null;
+
+    await this.run(async () => {
+      const raw = await firstValueFrom(this.tmdb.findByExternalId(externalId, source));
+
+      // TMDB returns arrays per type for /find. We take the first match.
+      const match = raw.movie_results[0] ?? raw.tv_results[0];
+      if (match) {
+        result = this.normalizeListItem(match, inferCategoryFromRaw(match));
+      }
+    });
+
+    return result;
+  }
+
+  /**
+   * Lazily fetches episode data for a specific TV/Anime season.
+   *
+   * @param tvId         - TMDB show id.
+   * @param seasonNumber - Season number (1-indexed).
+   * @returns Normalized {@link Episode} array, or empty array on error.
+   */
   async loadSeasonEpisodes(tvId: number, seasonNumber: number): Promise<Episode[]> {
     let episodes: Episode[] = [];
 
@@ -224,6 +265,22 @@ export class MediaStoreService {
     });
 
     return episodes;
+  }
+
+  /**
+   * Loads stream data from the backend.
+   */
+  async loadStream(
+    category: 'movie' | 'tv',
+    id: number,
+    season?: number,
+    episode?: number
+  ): Promise<void> {
+    this._currentStream.set(null); // Force reset to clear previous state
+    await this.run(async () => {
+      const data = await firstValueFrom(this.tmdb.getStreamData(category, id, season, episode));
+      this._currentStream.set(data);
+    });
   }
 
   // ── Normalization helpers ──────────────────────────────────────────────────
@@ -259,13 +316,13 @@ export class MediaStoreService {
    *
    * @internal
    */
-  private normalizeDetails(raw: TmdbDetailsRaw, category: MediaCategory): MediaItem {
-    const genres: Genre[] = (raw.genres ?? []).map((g: TmdbGenreRaw) => ({
+  private normalizeDetails(raw: TmdbDetailsWithExtrasRaw, category: MediaCategory): MediaItem {
+    const genres: Genre[] = (raw.genres ?? []).map((g: any) => ({
       id: g.id,
       name: g.name,
     }));
 
-    return {
+    const item: MediaItem = {
       id: raw.id,
       category,
       title: raw.title ?? raw.name ?? '',
@@ -284,7 +341,6 @@ export class MediaStoreService {
       genres,
       originalLanguage: raw.original_language,
       adult: raw.adult,
-      // Detail-only fields
       tagline: raw.tagline,
       homepage: raw.homepage,
       status: raw.status,
@@ -297,7 +353,42 @@ export class MediaStoreService {
       episodeRunTime: raw.episode_run_time,
       inProduction: raw.in_production,
       lastAirDate: raw.last_air_date,
+      seasons: (raw.seasons || []).map(s => this.normalizeSeason(s)),
     };
+
+    // Normalize appended extras if they exist
+    if (raw.videos || raw.credits) {
+      item.extras = {
+        videos: (raw.videos?.results ?? [])
+          .filter(v => v.site === 'YouTube') // App mostly cares about YouTube trailers
+          .map((v: TmdbVideoRaw) => ({
+            id: v.id,
+            key: v.key,
+            name: v.name,
+            site: v.site,
+            type: v.type,
+            isOfficial: v.official,
+          })),
+        cast: (raw.credits?.cast ?? [])
+          .slice(0, 10) // Limit to top 10 billed
+          .map((c: TmdbCastMemberRaw) => ({
+            id: c.id,
+            name: c.name,
+            character: c.character,
+            profileUrl: buildImageUrl(this.config.imageBaseUrl, c.profile_path, 'poster', 'small'),
+          })),
+        crew: (raw.credits?.crew ?? [])
+          .filter(c => ['Director', 'Producer', 'Executive Producer', 'Writer'].includes(c.job))
+          .map((c: TmdbCrewMemberRaw) => ({
+            id: c.id,
+            name: c.name,
+            job: c.job,
+            profileUrl: buildImageUrl(this.config.imageBaseUrl, c.profile_path, 'poster', 'small'),
+          })),
+      };
+    }
+
+    return item;
   }
 
   /**
@@ -373,9 +464,11 @@ export class MediaStoreService {
     try {
       await operation();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'An unexpected error occurred.';
-      this.error.set(message);
+      if (err instanceof TmdbApiError) {
+        this.error.set(err.friendlyMessage);
+      } else {
+        this.error.set(err instanceof Error ? err.message : 'An unexpected error occurred.');
+      }
     } finally {
       this.isLoading.set(false);
     }
